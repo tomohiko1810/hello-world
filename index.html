@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#111312">
+    <title>Calculator — 電卓</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: #111312;
+        color: #f5f6f2;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+        -webkit-font-smoothing: antialiased;
+        --muted: #8d928d;
+        --lime: #c6f36b;
+        --surface: #1b1e1c;
+        --surface-raised: #242825;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        min-width: 280px;
+        min-height: 100vh;
+        margin: 0;
+        display: grid;
+        place-items: center;
+        padding: 28px 16px;
+        background:
+          radial-gradient(ellipse at 50% 0%, rgb(198 243 107 / 7%), transparent 42%),
+          #111312;
+      }
+
+      .calculator {
+        width: min(100%, 380px);
+        padding: 25px;
+        border: 1px solid #2a2e2b;
+        border-radius: 28px;
+        background: linear-gradient(160deg, #1a1d1b, #151715 78%);
+        box-shadow: 0 28px 80px rgb(0 0 0 / 42%), inset 0 1px rgb(255 255 255 / 3%);
+      }
+
+      .topbar,
+      .screen-meta {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .topbar {
+        margin-bottom: 27px;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+      }
+
+      .brand-mark {
+        display: grid;
+        width: 35px;
+        height: 35px;
+        place-items: center;
+        border-radius: 12px;
+        background: var(--lime);
+        color: #17200c;
+        font-size: 19px;
+        font-weight: 750;
+      }
+
+      .brand-name {
+        font-size: 14px;
+        font-weight: 650;
+        letter-spacing: 0.01em;
+      }
+
+      .mode-label {
+        padding: 7px 10px;
+        border: 1px solid #303531;
+        border-radius: 999px;
+        color: #b0b5af;
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+
+      .screen {
+        min-height: 136px;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        padding: 13px 3px 19px;
+        text-align: right;
+      }
+
+      .screen-meta {
+        min-height: 28px;
+        margin-bottom: 12px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .expression {
+        overflow: hidden;
+        flex: 1;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .delete {
+        flex: 0 0 auto;
+        width: 30px;
+        height: 28px;
+        margin-left: 8px;
+        border: 0;
+        border-radius: 8px;
+        background: transparent;
+        color: #9da39c;
+        cursor: pointer;
+        font-size: 18px;
+        line-height: 1;
+      }
+
+      .delete:hover {
+        background: #292e2a;
+        color: #fff;
+      }
+
+      .display {
+        overflow: hidden;
+        font-size: clamp(42px, 13vw, 58px);
+        font-variant-numeric: tabular-nums;
+        font-weight: 350;
+        letter-spacing: -0.055em;
+        line-height: 1.08;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .keypad {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 11px;
+      }
+
+      .key {
+        min-width: 0;
+        aspect-ratio: 1.16;
+        border: 1px solid transparent;
+        border-radius: 17px;
+        background: var(--surface);
+        color: #f1f3ef;
+        cursor: pointer;
+        font: inherit;
+        font-size: 21px;
+        font-weight: 500;
+        transition: background 120ms ease, transform 120ms ease, border-color 120ms ease;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      .key:hover {
+        border-color: #363c37;
+        background: var(--surface-raised);
+      }
+
+      .key:active {
+        transform: scale(0.96);
+      }
+
+      .key:focus-visible,
+      .delete:focus-visible {
+        outline: 2px solid var(--lime);
+        outline-offset: 3px;
+      }
+
+      .key.utility {
+        background: #292d2a;
+        color: #c3c8c0;
+        font-size: 17px;
+      }
+
+      .key.operator {
+        background: #242a22;
+        color: var(--lime);
+        font-size: 23px;
+      }
+
+      .key.equals {
+        background: var(--lime);
+        color: #18200f;
+        font-size: 24px;
+        font-weight: 650;
+      }
+
+      .key.equals:hover {
+        border-color: #d7ff8f;
+        background: #d2fa86;
+      }
+
+      .key.zero {
+        grid-column: span 2;
+        aspect-ratio: auto;
+        text-align: left;
+        padding-left: 25px;
+      }
+
+      .hint {
+        margin: 18px 0 0;
+        color: #727872;
+        font-size: 11px;
+        text-align: center;
+      }
+
+      @media (max-width: 360px) {
+        .calculator {
+          padding: 19px;
+          border-radius: 24px;
+        }
+
+        .keypad {
+          gap: 9px;
+        }
+
+        .key {
+          border-radius: 14px;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          scroll-behavior: auto !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="calculator" aria-label="電卓">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">÷</span>
+          <span class="brand-name">電卓</span>
+        </div>
+        <span class="mode-label">標準</span>
+      </header>
+
+      <section class="screen" aria-live="polite" aria-atomic="true">
+        <div class="screen-meta">
+          <span class="expression" id="expression"></span>
+          <button class="delete" type="button" aria-label="最後の数字を削除" title="最後の数字を削除">⌫</button>
+        </div>
+        <output class="display" id="display" aria-label="表示">0</output>
+      </section>
+
+      <div class="keypad" aria-label="電卓キー">
+        <button class="key utility" type="button" data-action="clear">AC</button>
+        <button class="key utility" type="button" data-action="sign" aria-label="符号を反転">+/−</button>
+        <button class="key utility" type="button" data-action="percent">%</button>
+        <button class="key operator" type="button" data-operator="/" aria-label="割る">÷</button>
+
+        <button class="key" type="button" data-digit="7">7</button>
+        <button class="key" type="button" data-digit="8">8</button>
+        <button class="key" type="button" data-digit="9">9</button>
+        <button class="key operator" type="button" data-operator="*" aria-label="掛ける">×</button>
+
+        <button class="key" type="button" data-digit="4">4</button>
+        <button class="key" type="button" data-digit="5">5</button>
+        <button class="key" type="button" data-digit="6">6</button>
+        <button class="key operator" type="button" data-operator="-" aria-label="引く">−</button>
+
+        <button class="key" type="button" data-digit="1">1</button>
+        <button class="key" type="button" data-digit="2">2</button>
+        <button class="key" type="button" data-digit="3">3</button>
+        <button class="key operator" type="button" data-operator="+" aria-label="足す">+</button>
+
+        <button class="key zero" type="button" data-digit="0">0</button>
+        <button class="key" type="button" data-action="decimal" aria-label="小数点">.</button>
+        <button class="key equals" type="button" data-action="equals" aria-label="計算">=</button>
+      </div>
+
+      <p class="hint">キーボードでも入力できます</p>
+    </main>
+
+    <script>
+      const display = document.querySelector("#display");
+      const expressionLabel = document.querySelector("#expression");
+      const keypad = document.querySelector(".keypad");
+      const deleteButton = document.querySelector(".delete");
+      let entry = "0";
+      let expression = "";
+      let justEvaluated = false;
+      let waitingForOperand = false;
+      let hasError = false;
+
+      function formatEntry(value) {
+        if (value === "Error") return value;
+        const negative = value.startsWith("-");
+        const unsigned = negative ? value.slice(1) : value;
+        const exponentIndex = unsigned.search(/[eE]/);
+        const coefficient = exponentIndex === -1 ? unsigned : unsigned.slice(0, exponentIndex);
+        const exponent = exponentIndex === -1 ? "" : unsigned.slice(exponentIndex);
+        const [integer, fraction] = coefficient.split(".");
+        const grouped = integer.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+        return `${negative ? "-" : ""}${grouped}${fraction === undefined ? "" : `.${fraction}`}${exponent}`;
+      }
+
+      function formatResult(value) {
+        if (!Number.isFinite(value)) throw new Error("計算できません");
+        const rounded = Number(value.toPrecision(12));
+        return String(Object.is(rounded, -0) ? 0 : rounded);
+      }
+
+      function visibleExpression(value) {
+        return value.replace(/\*/g, "×").replace(/\//g, "÷").replace(/-/g, "−");
+      }
+
+      function render() {
+        display.textContent = formatEntry(entry);
+        expressionLabel.textContent = visibleExpression(expression);
+      }
+
+      function evaluate(source) {
+        const tokens = source.match(/(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?|[()+\-*/%]/g) || [];
+        if (tokens.join("") !== source) throw new Error("入力を確認してください");
+
+        let index = 0;
+        const parseExpression = () => {
+          let value = parseTerm();
+          while (tokens[index] === "+" || tokens[index] === "-") {
+            const operator = tokens[index++];
+            const right = parseTerm();
+            value = operator === "+" ? value + right : value - right;
+          }
+          return value;
+        };
+        const parseTerm = () => {
+          let value = parseUnary();
+          while (tokens[index] === "*" || tokens[index] === "/") {
+            const operator = tokens[index++];
+            const right = parseUnary();
+            value = operator === "*" ? value * right : value / right;
+          }
+          return value;
+        };
+        const parseUnary = () => {
+          if (tokens[index] === "+") {
+            index++;
+            return parseUnary();
+          }
+          if (tokens[index] === "-") {
+            index++;
+            return -parseUnary();
+          }
+          let value;
+          if (tokens[index] === "(") {
+            index++;
+            value = parseExpression();
+            if (tokens[index++] !== ")") throw new Error("入力を確認してください");
+          } else {
+            const token = tokens[index++];
+            if (!token || !/^(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(token)) {
+              throw new Error("入力を確認してください");
+            }
+            value = Number(token);
+          }
+          while (tokens[index] === "%") {
+            index++;
+            value /= 100;
+          }
+          return value;
+        };
+
+        const result = parseExpression();
+        if (index !== tokens.length) throw new Error("入力を確認してください");
+        return result;
+      }
+
+      function reset() {
+        entry = "0";
+        expression = "";
+        justEvaluated = false;
+        waitingForOperand = false;
+        hasError = false;
+        render();
+      }
+
+      function enterDigit(digit) {
+        if (hasError || justEvaluated) reset();
+        if (entry.replace("-", "").replace(".", "").length >= 15) return;
+        if (entry === "0") entry = digit;
+        else if (entry === "-0") entry = `-${digit}`;
+        else entry += digit;
+        waitingForOperand = false;
+        render();
+      }
+
+      function enterDecimal() {
+        if (hasError || justEvaluated) reset();
+        if (!entry.includes(".")) entry += ".";
+        waitingForOperand = false;
+        render();
+      }
+
+      function chooseOperator(operator) {
+        if (hasError) reset();
+        if (justEvaluated) {
+          expression = entry;
+          justEvaluated = false;
+        } else if (waitingForOperand) {
+          expression = expression.slice(0, -1);
+        } else {
+          expression += entry;
+        }
+        expression += operator;
+        entry = "0";
+        waitingForOperand = true;
+        render();
+      }
+
+      function calculate() {
+        if (hasError) return;
+        const source = expression + entry;
+        try {
+          const result = formatResult(evaluate(source));
+          expression = `${visibleExpression(source)} =`;
+          entry = result;
+          justEvaluated = true;
+          waitingForOperand = false;
+          render();
+        } catch {
+          entry = "Error";
+          expression = "";
+          hasError = true;
+          justEvaluated = false;
+          waitingForOperand = false;
+          render();
+        }
+      }
+
+      function toggleSign() {
+        if (hasError) reset();
+        entry = entry.startsWith("-") ? entry.slice(1) : `-${entry}`;
+        waitingForOperand = false;
+        render();
+      }
+
+      function percent() {
+        if (hasError) reset();
+        const value = Number(entry);
+        entry = formatResult(value / 100);
+        waitingForOperand = false;
+        render();
+      }
+
+      function removeLast() {
+        if (hasError || justEvaluated) {
+          reset();
+          return;
+        }
+        if (entry.length <= 1 || (entry.length === 2 && entry.startsWith("-"))) entry = "0";
+        else entry = entry.slice(0, -1);
+        waitingForOperand = false;
+        render();
+      }
+
+      function perform(action) {
+        if (action.digit !== undefined) enterDigit(action.digit);
+        else if (action.operator) chooseOperator(action.operator);
+        else if (action.action === "clear") reset();
+        else if (action.action === "decimal") enterDecimal();
+        else if (action.action === "sign") toggleSign();
+        else if (action.action === "percent") percent();
+        else if (action.action === "equals") calculate();
+      }
+
+      keypad.addEventListener("click", (event) => {
+        const button = event.target.closest("button");
+        if (button) perform(button.dataset);
+      });
+
+      deleteButton.addEventListener("click", removeLast);
+
+      document.addEventListener("keydown", (event) => {
+        if (/^\d$/.test(event.key)) perform({ digit: event.key });
+        else if (["+", "-", "*", "/"].includes(event.key)) perform({ operator: event.key });
+        else if (event.key === "." || event.key === ",") perform({ action: "decimal" });
+        else if (event.key === "%") perform({ action: "percent" });
+        else if (event.key === "Enter" || event.key === "=") perform({ action: "equals" });
+        else if (event.key === "Backspace") removeLast();
+        else if (event.key === "Escape" || event.key === "Delete") reset();
+        else return;
+        event.preventDefault();
+      });
+
+      render();
+    </script>
+  </body>
+</html>
